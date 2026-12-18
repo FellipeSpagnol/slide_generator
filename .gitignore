@@ -10,8 +10,11 @@
 *.fdb_latexmk
 *.synctex.gz
 
-# Diretórios de build e revisão visual por projeto
-projects/*/build/
+# Projetos gerados localmente (mantém apenas o molde projects/_template/ no Git)
+projects/*
+!projects/_template/
+projects/_template/build/
+projects/_template/output/*.pdf
 
 # Sistema / Editor
 .DS_Store

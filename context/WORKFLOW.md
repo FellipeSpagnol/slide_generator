@@ -48,7 +48,7 @@ Antes de escrever qualquer código LaTeX, estruture o roteiro slide a slide (men
 3. **Regras de higiene de código:**
    - **Não** modifique `theme/slide_theme.sty` em decks comuns.
    - **Não** invente cores fora da paleta oficial (`PrimaryDark`, `SecondaryTeal`, `AccentLime`, `BgWhite`, `MutedGray` e os tokens semânticos `KpiGreen`, `KpiYellow`, `KpiRed` restritos a cards de KPI).
-   - Use caminhos de imagens relativos à raiz do repositório (`projects/<nome>/inputs/...` ou `theme/media/...`), pois o `scripts/build.sh` executa a compilação a partir da raiz.
+   - Use caminhos de imagens relativos à raiz do repositório com barras normais `/` (`projects/<nome>/inputs/...` ou `theme/media/...`), inclusive no Windows, pois os scripts de build executam a compilação a partir da raiz.
    - Prefira aspas/apóstrofos ASCII (`'`, `` `` '' ``) e hífens/travessões LaTeX (`-`, `--`) para compatibilidade total inclusive no fallback sem `luaotfload`.
 
 ---
@@ -57,8 +57,14 @@ Antes de escrever qualquer código LaTeX, estruture o roteiro slide a slide (men
 
 Execute a partir da raiz do repositório:
 
+**Linux / macOS / WSL:**
 ```bash
 ./scripts/build.sh projects/<nome>
+```
+
+**Windows (PowerShell):**
+```powershell
+.\scripts\build.ps1 projects\<nome>
 ```
 
 O script executa:
@@ -81,7 +87,7 @@ Nunca entregue a apresentação sem inspecionar visualmente os PNGs gerados em `
    - [ ] Alguma imagem ou gráfico ficou cortado, distorcido ou com elemento importante fora da máscara hexagonal?
    - [ ] Há sobreposição entre título, subtítulo, logos ou blocos?
    - [ ] O slide está limpo, legível e fiel ao padrão do repositório?
-3. Caso encontre qualquer falha, ajuste `slides.tex` (quebra manual `\\`, síntese de texto, tamanho opcional de fonte ou deslocamento de imagem), rode `./scripts/build.sh projects/<nome>` novamente e reinspecione os slides alterados.
+3. Caso encontre qualquer falha, ajuste `slides.tex` (quebra manual `\\`, síntese de texto, tamanho opcional de fonte ou deslocamento de imagem), recompile com `build.sh` / `build.ps1` e reinspecione os slides alterados.
 
 ---
 
