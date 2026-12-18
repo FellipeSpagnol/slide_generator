@@ -1,0 +1,12 @@
+% Template 29: Fluxograma em serpentina 3x3 (9 blocos em S)
+% Ambiente: \begin{SlideFluxoSerpentina}{Titulo}
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\begin{SlideFluxoSerpentina}{DIAGRAMA}
+  \SerpRowOne{Gerador de\\Bits}{NRZ-L}{Filtro\\Gaussiano}
+  \SerpRowTwo{Discriminador\\de Frequência}{Canal\\AWGN}{Modulador\\FSK}
+  \SerpRowThree{Filtro de\\Recepção}{Amostrador}{Slicer}
+\end{SlideFluxoSerpentina}
+\end{document}

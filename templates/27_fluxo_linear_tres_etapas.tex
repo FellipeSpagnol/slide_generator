@@ -1,0 +1,19 @@
+% Template 27: Fluxo linear de 3 etapas (simples ou com agrupamento tracejado)
+% Macros: \SlideFluxoTresEtapas e \SlideFluxoTresAgrupado
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\SlideFluxoTresEtapas
+  {PIPELINE DE CONTROLE}
+  {Leitura de\\Sensores}
+  {Estimação de\\Estado}
+  {Atuação nos\\Motores}
+
+\SlideFluxoTresAgrupado
+  {MODULAÇÃO}
+  {Bits (NRZ - L)}
+  {Filtro\\Gaussiano}
+  {Modulação\\FSK}
+  {GFSK}
+\end{document}

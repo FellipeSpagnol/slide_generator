@@ -1,0 +1,15 @@
+% Template 24: Comparativo 2 colunas (suporta 2, 3 ou 4 linhas via argumento opcional)
+% Ambiente: \begin{SlideComparativoDuasColunas}{Titulo}{ColA}{ColB}[num_linhas]
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\begin{SlideComparativoDuasColunas}
+  {MQTT x CoAP}
+  {Message Queuing\\Telemetry Transport}
+  {Constrained\\Application Protocol}[3]
+  \CompRow{1}{Baseado em TCP}{Baseado em UDP}
+  \CompRow{2}{Modelo Publish / Subscribe}{Modelo Cliente / Servidor}
+  \CompRow{3}{Ideal com necessidade de\\garantia e energia disponível}{Cabeçalho de apenas 4 bytes\\para máxima economia}
+\end{SlideComparativoDuasColunas}
+\end{document}

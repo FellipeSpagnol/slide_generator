@@ -1,0 +1,20 @@
+% Template 11: Formulacao matematica / equacoes em destaque + 2 ou 3 notas
+% Ambiente: \begin{SlideEquacao}{Titulo}{Nota1}{Nota2}[Nota3 opcional]
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\begin{SlideEquacao}
+  {MODULAÇÃO GFSK - MODELO DE SINAL}
+  {$f_c$: Frequência da\\Portadora (2.4 GHz)}
+  {$h$: Índice de\\Modulação}
+  [$g(t)$: Pulso do\\Filtro Gaussiano]
+  \[
+    s(t) = A \cos\!\left(2\pi f_c t + 2\pi h \int_{-\infty}^{t} \sum_{k} a_k\, g(\tau - k T_b)\, d\tau\right)
+  \]
+  \vspace{0.25cm}
+  \[
+    g(t) = \frac{\sqrt{\pi}}{\alpha} \exp\!\left(-\frac{\pi^2 t^2}{\alpha^2}\right), \qquad \alpha = \frac{\sqrt{\ln 2}}{\sqrt{2}\, B T_b}
+  \]
+\end{SlideEquacao}
+\end{document}

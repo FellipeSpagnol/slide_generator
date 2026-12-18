@@ -1,0 +1,22 @@
+% Template 09: Grafico/figura central + 3 hexagonos na base (padrao e variante KPI)
+% Macro: \SlideFiguraTresDestaques{Titulo}{img}{H1}{H2}{H3}[C1][C2][C3]
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\SlideFiguraTresDestaques
+  {Multi-access Edge Computing (MEC)}
+  {templates/demo/sample_plot.png}
+  {Processamento\\Local}
+  {Latência\\Ultrabaixa}
+  {Otimização de\\Rede}
+
+% Variante semantica KPI (verde / amarelo / vermelho)
+\SlideFiguraTresDestaques
+  {DADOS OBTIDOS}
+  {templates/demo/sample_plot.png}
+  {36 Aumentaram o\\Interesse}
+  {15 Mantiveram o\\Interesse}
+  {1 Diminuiu o\\Interesse}
+  [KpiGreen][KpiYellow][KpiRed]
+\end{document}

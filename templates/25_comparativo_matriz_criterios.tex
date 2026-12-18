@@ -1,0 +1,15 @@
+% Template 25: Comparativo matriz com coluna central de criterios (3 ou 4 linhas)
+% Ambiente: \begin{SlideComparativoCriterios}{Titulo}{ColA}{ColB}[num_linhas]
+\documentclass[aspectratio=169]{beamer}
+\usepackage{theme/slide_theme}
+
+\begin{document}
+\begin{SlideComparativoCriterios}
+  {QUAIS SÃO AS DIFERENÇAS?}
+  {Bluetooth}
+  {BLE}[3]
+  \CritRow{1}{2.4 GHz}{Frequência}{2.4 GHz}
+  \CritRow{2}{79 Canais -\\1MHz}{Divisão}{40 Canais -\\2MHz}
+  \CritRow{3}{Varredura\\Completa}{Detecção}{3 Canais para\\Detecção}
+\end{SlideComparativoCriterios}
+\end{document}

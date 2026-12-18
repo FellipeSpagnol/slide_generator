@@ -1,0 +1,1026 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{slide_theme}[2026/12/18 Custom Geometric Slide Design System]
+
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{graphicx}
+\RequirePackage{ifthen}
+\RequirePackage{xparse}
+\RequirePackage{amsmath}
+\RequirePackage{amssymb}
+
+\usetikzlibrary{calc,positioning,shapes.geometric}
+
+% ==============================================================================
+% 1. DESIGN TOKENS (Locked Palette & Typography)
+% ==============================================================================
+\definecolor{PrimaryDark}{HTML}{004651}
+\definecolor{SecondaryTeal}{HTML}{4E8484}
+\definecolor{AccentLime}{HTML}{A4E473}
+\definecolor{BgWhite}{HTML}{FFFFFF}
+\definecolor{TextDark}{HTML}{004651}
+\definecolor{TextLight}{HTML}{FFFFFF}
+\definecolor{MutedGray}{HTML}{F2F6F6}
+
+% Optional semantic KPI colors (only for KPI highlight cards, e.g. positive/neutral/negative)
+\definecolor{KpiGreen}{HTML}{0A714E}
+\definecolor{KpiYellow}{HTML}{E5B800}
+\definecolor{KpiRed}{HTML}{CC0000}
+
+% Bundled fonts & institutional media paths (relative to repo root)
+\providecommand{\ThemeFontPath}{theme/fonts/}
+\providecommand{\ThemeAssetPath}{theme/media/}
+
+\IfFileExists{luaotfload.sty}{%
+  \RequirePackage{fontspec}
+  \newfontfamily\FiraBold[
+    Path=\ThemeFontPath,
+    Extension=.ttf
+  ]{FiraSans-Bold}
+  \newfontfamily\FiraMedium[
+    Path=\ThemeFontPath,
+    Extension=.ttf
+  ]{FiraSans-Medium}
+  \newfontfamily\FiraRegular[
+    Path=\ThemeFontPath,
+    Extension=.ttf
+  ]{FiraSans-Regular}
+  \newfontfamily\OpenSans[
+    UprightFont={Open Sans},
+    BoldFont={Open Sans Bold},
+    ItalicFont={Open Sans Italic}
+  ]{Open Sans}
+  \setsansfont[
+    Path=\ThemeFontPath,
+    UprightFont=FiraSans-Medium.ttf,
+    BoldFont=FiraSans-Bold.ttf,
+    ItalicFont=FiraSans-Italic.ttf
+  ]{FiraSans-Medium.ttf}
+}{%
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage{tgheros}
+  \renewcommand{\familydefault}{\sfdefault}
+  \newcommand{\FiraBold}{\sffamily\bfseries}
+  \newcommand{\FiraMedium}{\sffamily\bfseries}
+  \newcommand{\FiraRegular}{\sffamily}
+  \newcommand{\OpenSans}{\sffamily}
+}
+
+% Clean Beamer reset
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{background canvas}{\color{BgWhite}\rule{\paperwidth}{\paperheight}}
+\setbeamercolor{normal text}{fg=TextDark,bg=BgWhite}
+\setbeamercolor{itemize item}{fg=black}
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\tiny$\bullet$}}
+
+% ==============================================================================
+% 2. FULL-SLIDE CANVAS (16cm x 9cm, Top-Left Origin Helpers)
+% ==============================================================================
+% Coordinates use (cx, cy_from_top) in cm inside [0..16] x [0..9].
+\NewDocumentEnvironment{SlideCanvas}{}{%
+  \begin{tikzpicture}[remember picture, overlay, shift={(current page.north west)}]
+    \clip (0,0) rectangle (16cm,-9cm);
+}{%
+  \end{tikzpicture}%
+}
+
+% ==============================================================================
+% 3. GEOMETRIC PRIMITIVES
+% ==============================================================================
+
+% Regular flat-top hexagon centered at (cx, -cy) with width w (height = w * sqrt(3)/2)
+\NewDocumentCommand{\RegularHex}{m m m m}{%
+  % #1=cx, #2=cy, #3=width_cm, #4=color
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#3)*0.8660254}%
+  \pgfmathsetmacro{\qx}{0.25*(#3)}%
+  \fill[#4]
+    ({#1-\hw},{-#2}) --
+    ({#1-\qx},{-#2+\hh}) --
+    ({#1+\qx},{-#2+\hh}) --
+    ({#1+\hw},{-#2}) --
+    ({#1+\qx},{-#2-\hh}) --
+    ({#1-\qx},{-#2-\hh}) -- cycle;
+}
+
+% Core stretched hexagon / pointed banner centered at (cx, -cy)
+% #1=cx, #2=cy, #3=w, #4=h, #5=tip_inset, #6=fill_color, #7=font_cmd, #8=text_color, #9=text
+\NewDocumentCommand{\HexBlock}{m m m m m m m m m}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#4)}%
+  \pgfmathsetmacro{\ix}{\hw - (#5)}%
+  \fill[#6]
+    ({#1-\hw},{-#2}) --
+    ({#1-\ix},{-#2+\hh}) --
+    ({#1+\ix},{-#2+\hh}) --
+    ({#1+\hw},{-#2}) --
+    ({#1+\ix},{-#2-\hh}) --
+    ({#1-\ix},{-#2-\hh}) -- cycle;
+  \pgfmathsetmacro{\tw}{(#3) - 1.25*(#5)}%
+  \node[
+    anchor=center,
+    text=#8,
+    align=center,
+    text width=\tw cm,
+    inner sep=0pt,
+    font=#7
+  ] at (#1,{-#2}) {\lefthyphenmin=62\righthyphenmin=62\hyphenpenalty=10000\exhyphenpenalty=10000\sloppy #9};
+}
+
+% Wide pointed title banner (light text)
+% #1=cx, #2=cy, #3=w, #4=h, #5=color, #6=text, [#7]=fontsize
+\NewDocumentCommand{\HexBanner}{m m m m m m O{18pt}}{%
+  \pgfmathsetmacro{\tip}{0.55*(#4)}%
+  \HexBlock{#1}{#2}{#3}{#4}{\tip}{#5}{\FiraMedium\fontsize{#7}{\dimexpr1.15\dimexpr#7\relax\relax}\selectfont}{TextLight}{#6}%
+}
+
+% Wide pointed banner with dark text (e.g. AccentLime sub-banner)
+\NewDocumentCommand{\HexBannerDarkText}{m m m m m m O{15pt}}{%
+  \pgfmathsetmacro{\tip}{0.55*(#4)}%
+  \HexBlock{#1}{#2}{#3}{#4}{\tip}{#5}{\FiraMedium\fontsize{#7}{\dimexpr1.15\dimexpr#7\relax\relax}\selectfont}{TextDark}{#6}%
+}
+
+% Content hexagon card (60-deg side angle: tip = h / (2*sqrt(3)))
+% #1=cx, #2=cy, #3=w, #4=h, #5=color, #6=text, [#7]=fontsize
+\NewDocumentCommand{\HexCard}{m m m m m m O{15pt}}{%
+  \pgfmathsetmacro{\tip}{0.288675*(#4)}%
+  \HexBlock{#1}{#2}{#3}{#4}{\tip}{#5}{\FiraMedium\fontsize{#7}{\dimexpr1.2\dimexpr#7\relax\relax}\selectfont}{TextLight}{#6}%
+}
+
+% Content hexagon card with dark text (e.g. AccentLime highlight)
+\NewDocumentCommand{\HexCardDarkText}{m m m m m m O{15pt}}{%
+  \pgfmathsetmacro{\tip}{0.288675*(#4)}%
+  \HexBlock{#1}{#2}{#3}{#4}{\tip}{#5}{\FiraMedium\fontsize{#7}{\dimexpr1.2\dimexpr#7\relax\relax}\selectfont}{TextDark}{#6}%
+}
+
+% Chamfered octagon card (used for inspection descriptions / AccentLime callouts)
+% #1=cx, #2=cy, #3=w, #4=h, #5=fill_color, #6=text_color, #7=text, [#8]=fontsize
+\NewDocumentCommand{\OctagonCard}{m m m m m m m O{12pt}}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#4)}%
+  \pgfmathsetmacro{\ch}{0.22*min(#3,#4)}%
+  \fill[#5]
+    ({#1-\hw+\ch},{-#2+\hh}) --
+    ({#1+\hw-\ch},{-#2+\hh}) --
+    ({#1+\hw},{-#2+\hh-\ch}) --
+    ({#1+\hw},{-#2-\hh+\ch}) --
+    ({#1+\hw-\ch},{-#2-\hh}) --
+    ({#1-\hw+\ch},{-#2-\hh}) --
+    ({#1-\hw},{-#2-\hh+\ch}) --
+    ({#1-\hw},{-#2+\hh-\ch}) -- cycle;
+  \pgfmathsetmacro{\tw}{(#3) - 0.55}%
+  \node[
+    anchor=center,
+    text=#6,
+    align=center,
+    text width=\tw cm,
+    inner sep=0pt,
+    font=\FiraMedium\fontsize{#8}{\dimexpr1.22\dimexpr#8\relax\relax}\selectfont
+  ] at (#1,{-#2}) {\lefthyphenmin=62\righthyphenmin=62\hyphenpenalty=10000\exhyphenpenalty=10000\sloppy #7};
+}
+
+% Regular flat-top hexagon-clipped photo
+% #1=cx, #2=cy, #3=hex_width_cm, #4=image_path, [#5]=img_height_cm, [#6]=xshift_cm, [#7]=yshift_cm
+\NewDocumentCommand{\HexPhoto}{m m m m O{7.8} O{0} O{0}}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#3)*0.8660254}%
+  \pgfmathsetmacro{\qx}{0.25*(#3)}%
+  \begin{scope}
+    \clip
+      ({#1-\hw},{-#2}) --
+      ({#1-\qx},{-#2+\hh}) --
+      ({#1+\qx},{-#2+\hh}) --
+      ({#1+\hw},{-#2}) --
+      ({#1+\qx},{-#2-\hh}) --
+      ({#1-\qx},{-#2-\hh}) -- cycle;
+    \node[anchor=center, inner sep=0pt] at ({#1+(#6)},{-#2+(#7)}) {%
+      \includegraphics[height=#5 cm]{#4}%
+    };
+  \end{scope}
+}
+
+% Safe aspect-ratio-preserving image fit inside bounding box (maxw x maxh)
+% #1=cx, #2=cy, #3=maxw_cm, #4=maxh_cm, #5=image_path
+\NewDocumentCommand{\FitImage}{m m m m m}{%
+  \node[anchor=center, inner sep=0pt] at (#1,{-#2}) {%
+    \includegraphics[width=#3 cm, height=#4 cm, keepaspectratio]{#5}%
+  };
+}
+
+% Rectangular cropped photo filling box (w x h)
+% #1=cx, #2=cy, #3=w_cm, #4=h_cm, #5=image_path, [#6]=scale_height_cm
+\NewDocumentCommand{\CropPhoto}{m m m m m O{}}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#4)}%
+  \begin{scope}
+    \clip ({#1-\hw},{-#2+\hh}) rectangle ({#1+\hw},{-#2-\hh});
+    \ifthenelse{\equal{#6}{}}{%
+      \node[anchor=center, inner sep=0pt] at (#1,{-#2}) {%
+        \includegraphics[width=#3 cm, height=#4 cm, keepaspectratio]{#5}%
+      };
+    }{%
+      \node[anchor=center, inner sep=0pt] at (#1,{-#2}) {%
+        \includegraphics[height=#6 cm]{#5}%
+      };
+    }%
+  \end{scope}
+}
+
+% Chevron arrow centered at (cx, -cy)
+% #1=cx, #2=cy, #3=w, #4=h, [#5]=dir (right|left|down|up), [#6]=color
+\NewDocumentCommand{\HexChevron}{m m m m O{right} O{AccentLime}}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#4)}%
+  \ifthenelse{\equal{#5}{right}}{%
+    \pgfmathsetmacro{\notch}{0.48*(#3)}%
+    \fill[#6]
+      ({#1-\hw},{-#2+\hh}) --
+      ({#1+\hw-\notch},{-#2+\hh}) --
+      ({#1+\hw},{-#2}) --
+      ({#1+\hw-\notch},{-#2-\hh}) --
+      ({#1-\hw},{-#2-\hh}) --
+      ({#1-\hw+\notch},{-#2}) -- cycle;
+  }{%
+    \ifthenelse{\equal{#5}{left}}{%
+      \pgfmathsetmacro{\notch}{0.48*(#3)}%
+      \fill[#6]
+        ({#1+\hw},{-#2+\hh}) --
+        ({#1-\hw+\notch},{-#2+\hh}) --
+        ({#1-\hw},{-#2}) --
+        ({#1-\hw+\notch},{-#2-\hh}) --
+        ({#1+\hw},{-#2-\hh}) --
+        ({#1+\hw-\notch},{-#2}) -- cycle;
+    }{%
+      \ifthenelse{\equal{#5}{up}}{%
+        \pgfmathsetmacro{\notch}{0.48*(#4)}%
+        \fill[#6]
+          ({#1-\hw},{-#2-\hh}) --
+          ({#1},{-#2-\hh+\notch}) --
+          ({#1+\hw},{-#2-\hh}) --
+          ({#1+\hw},{-#2+\hh-\notch}) --
+          ({#1},{-#2+\hh}) --
+          ({#1-\hw},{-#2+\hh-\notch}) -- cycle;
+      }{%
+        % down
+        \pgfmathsetmacro{\notch}{0.48*(#4)}%
+        \fill[#6]
+          ({#1-\hw},{-#2+\hh}) --
+          ({#1},{-#2+\hh-\notch}) --
+          ({#1+\hw},{-#2+\hh}) --
+          ({#1+\hw},{-#2-\hh+\notch}) --
+          ({#1},{-#2-\hh}) --
+          ({#1-\hw},{-#2-\hh+\notch}) -- cycle;
+      }%
+    }%
+  }%
+}
+
+% Thick bidirectional arrow centered at (cx, -cy)
+% #1=cx, #2=cy, #3=w, #4=h, [#5]=color
+\NewDocumentCommand{\DoubleArrow}{m m m m O{AccentLime}}{%
+  \pgfmathsetmacro{\hw}{0.5*(#3)}%
+  \pgfmathsetmacro{\hh}{0.5*(#4)}%
+  \pgfmathsetmacro{\head}{0.32*(#3)}%
+  \pgfmathsetmacro{\shaft}{0.22*(#4)}%
+  \fill[#5]
+    ({#1-\hw},{-#2}) --
+    ({#1-\hw+\head},{-#2+\hh}) --
+    ({#1-\hw+\head},{-#2+\shaft}) --
+    ({#1+\hw-\head},{-#2+\shaft}) --
+    ({#1+\hw-\head},{-#2+\hh}) --
+    ({#1+\hw},{-#2}) --
+    ({#1+\hw-\head},{-#2-\hh}) --
+    ({#1+\hw-\head},{-#2-\shaft}) --
+    ({#1-\hw+\head},{-#2-\shaft}) --
+    ({#1-\hw+\head},{-#2-\hh}) -- cycle;
+}
+
+% Dashed grouping rectangle (top-left x, y, width w, height h)
+\NewDocumentCommand{\DashedGroup}{m m m m}{%
+  \draw[black, dashed, line width=2pt, dash pattern=on 0.26cm off 0.15cm]
+    (#1,{-#2}) rectangle ({#1+#3},{-#2-#4});
+}
+
+% 4-corner geometric hexagon frame (Covers, Dividers, Endings, Callouts)
+\NewDocumentCommand{\CornerHexagons}{}{%
+  \RegularHex{0.19}{0.305}{5.16}{SecondaryTeal}
+  \RegularHex{0.375}{2.71}{2.35}{AccentLime}
+  \RegularHex{13.205}{0.48}{2.35}{AccentLime}
+  \RegularHex{15.10}{0.905}{3.78}{SecondaryTeal}
+  \RegularHex{2.925}{8.26}{2.35}{AccentLime}
+  \RegularHex{0.89}{8.415}{3.78}{SecondaryTeal}
+  \RegularHex{15.99}{7.395}{5.16}{SecondaryTeal}
+  \RegularHex{13.735}{8.26}{2.35}{AccentLime}
+}
+
+% ==============================================================================
+% 4. HIGH-LEVEL SLIDE ARCHETYPES
+% ==============================================================================
+
+% ------------------------------------------------------------------------------
+% GRUPO A: ABERTURA, ESTRUTURA E FECHAMENTO (01 - 04)
+% ------------------------------------------------------------------------------
+
+% 01: Capa com 1 logo centralizado
+% #1=Title, #2=Subtitle, #3=Authors, [#4]=Logo path
+\NewDocumentCommand{\SlideCapa}{m m m O{\ThemeAssetPath logo-ufes.png}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=13.2cm,
+            font=\FiraBold\fontsize{40pt}{44pt}\selectfont]
+        at (8.0,-2.95) {\hyphenpenalty=10000\exhyphenpenalty=10000 #1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=12.6cm,
+            font=\OpenSans\bfseries\fontsize{15.5pt}{19pt}\selectfont]
+        at (8.0,-4.55) {#2};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=11.0cm,
+            font=\OpenSans\fontsize{11pt}{14pt}\selectfont]
+        at (8.0,-5.80) {#3};
+      \FitImage{8.0}{7.65}{4.2}{2.25}{#4}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 02: Capa com 2 logos lado a lado
+% #1=Title, #2=Subtitle, #3=Authors, [#4]=Logo left, [#5]=Logo right
+\NewDocumentCommand{\SlideCapaDoisLogos}{m m m O{\ThemeAssetPath logo-ufes-horizontal.png} O{\ThemeAssetPath logo-labair.png}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=12.6cm,
+            font=\FiraBold\fontsize{36pt}{40pt}\selectfont]
+        at (8.0,-2.85) {\hyphenpenalty=10000\exhyphenpenalty=10000 #1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=12.2cm,
+            font=\OpenSans\bfseries\fontsize{15pt}{18pt}\selectfont]
+        at (8.0,-4.65) {#2};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=11.0cm,
+            font=\OpenSans\fontsize{11pt}{14pt}\selectfont]
+        at (8.0,-5.80) {#3};
+      \FitImage{6.15}{7.65}{3.4}{1.75}{#4}
+      \FitImage{9.85}{7.65}{3.4}{1.75}{#5}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 03: Divisor de Seção
+% #1=Pres title, #2=Pres subtitle, #3=Section title, [#4]=Logo path
+\NewDocumentCommand{\SlideDivisor}{m m m O{\ThemeAssetPath logo-ufes.png}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=10.5cm,
+            font=\FiraBold\fontsize{18pt}{21pt}\selectfont]
+        at (8.0,-1.10) {\hyphenpenalty=10000\exhyphenpenalty=10000 #1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=10.5cm,
+            font=\OpenSans\bfseries\fontsize{12pt}{15pt}\selectfont]
+        at (8.0,-2.05) {#2};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=12.8cm,
+            font=\FiraBold\fontsize{34pt}{38pt}\selectfont]
+        at (8.0,-4.55) {\hyphenpenalty=10000\exhyphenpenalty=10000 #3};
+      \FitImage{8.0}{7.70}{3.6}{2.15}{#4}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 04a: Encerramento com 1 logo
+% #1=Pres title, #2=Pres subtitle, #3=Thanks message, #4=Authors, [#5]=Logo
+\NewDocumentCommand{\SlideEncerramento}{m m m m O{\ThemeAssetPath logo-ufes.png}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=10.5cm,
+            font=\FiraBold\fontsize{20pt}{23pt}\selectfont]
+        at (8.0,-1.05) {\hyphenpenalty=10000\exhyphenpenalty=10000 #1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=10.5cm,
+            font=\OpenSans\bfseries\fontsize{12pt}{15pt}\selectfont]
+        at (8.0,-1.95) {#2};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=12.0cm,
+            font=\FiraBold\fontsize{34pt}{39pt}\selectfont]
+        at (8.0,-4.25) {\hyphenpenalty=10000\exhyphenpenalty=10000 #3};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=11.0cm,
+            font=\OpenSans\fontsize{11pt}{14pt}\selectfont]
+        at (8.0,-6.05) {#4};
+      \FitImage{8.0}{7.75}{3.6}{1.95}{#5}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 04b: Encerramento com 2 logos
+\NewDocumentCommand{\SlideEncerramentoDoisLogos}{m m m m O{\ThemeAssetPath logo-ufes-horizontal.png} O{\ThemeAssetPath logo-labair.png}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=9.2cm,
+            font=\FiraBold\fontsize{16.5pt}{19.5pt}\selectfont]
+        at (8.0,-1.05) {\lefthyphenmin=62\righthyphenmin=62 #1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=9.8cm,
+            font=\OpenSans\bfseries\fontsize{11.5pt}{14pt}\selectfont]
+        at (8.0,-1.95) {#2};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=12.0cm,
+            font=\FiraBold\fontsize{34pt}{39pt}\selectfont]
+        at (8.0,-4.25) {\lefthyphenmin=62\righthyphenmin=62 #3};
+      \node[anchor=center, text=PrimaryDark, align=center, text width=11.0cm,
+            font=\OpenSans\fontsize{11pt}{14pt}\selectfont]
+        at (8.0,-6.00) {#4};
+      \FitImage{6.15}{7.70}{3.3}{1.65}{#5}
+      \FitImage{9.85}{7.70}{3.3}{1.65}{#6}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% ------------------------------------------------------------------------------
+% GRUPO B: GRÁFICOS, FIGURAS TÉCNICAS E EQUAÇÕES (05 - 11)
+% ------------------------------------------------------------------------------
+
+% 05: Figura / Gráfico em tela cheia (0 destaques)
+% #1=Title, #2=Image path
+\NewDocumentCommand{\SlideFigura}{m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.82}{12.4}{1.05}{PrimaryDark}{#1}[17pt]
+      \FitImage{8.0}{5.15}{14.4}{6.95}{#2}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 06: Figura / Gráfico + Subtítulo/Parâmetro (ex.: SNR - 40dB)
+% #1=Title, #2=Subtitle/Param, #3=Image path
+\NewDocumentCommand{\SlideFiguraSubtitulo}{m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.78}{10.0}{1.00}{PrimaryDark}{#1}[17pt]
+      \HexCard{8.0}{1.82}{4.4}{0.78}{SecondaryTeal}{#2}[13pt]
+      \FitImage{8.0}{5.55}{14.0}{6.15}{#3}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 07: Figura / Gráfico + 1 Destaque inferior
+% #1=Title, #2=Image path, #3=Bottom highlight, [#4]=Color
+\NewDocumentCommand{\SlideFiguraUmDestaque}{m m m O{SecondaryTeal}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.78}{13.6}{0.98}{PrimaryDark}{#1}[15pt]
+      \FitImage{8.0}{4.28}{13.6}{5.45}{#2}
+      \HexCard{8.0}{7.95}{11.4}{1.35}{{#4}}{#3}[13pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 08: Figura / Gráfico + 2 Destaques inferiores
+% #1=Title, #2=Image path, #3=Left highlight, #4=Right highlight, [#5]=Color1, [#6]=Color2
+\NewDocumentCommand{\SlideFiguraDoisDestaques}{m m m m O{SecondaryTeal} O{SecondaryTeal}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.78}{12.4}{0.98}{PrimaryDark}{#1}[16.5pt]
+      \FitImage{8.0}{4.28}{13.6}{5.45}{#2}
+      \HexCard{4.45}{7.95}{6.4}{1.38}{{#5}}{#3}[13.5pt]
+      \HexCard{11.55}{7.95}{6.4}{1.38}{{#6}}{#4}[13.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 09: Figura / Gráfico + 3 Destaques inferiores (suporta cores KPI opcionais)
+% #1=Title, #2=Image path, #3=H1, #4=H2, #5=H3, [#6]=C1, [#7]=C2, [#8]=C3
+\NewDocumentCommand{\SlideFiguraTresDestaques}{m m m m m O{SecondaryTeal} O{SecondaryTeal} O{SecondaryTeal}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.78}{12.4}{0.98}{PrimaryDark}{#1}[16.5pt]
+      \FitImage{8.0}{4.28}{13.6}{5.45}{#2}
+      \HexCard{3.05}{7.95}{4.65}{1.38}{{#6}}{#3}[12.5pt]
+      \HexCard{8.00}{7.95}{4.65}{1.38}{{#7}}{#4}[12.5pt]
+      \HexCard{12.95}{7.95}{4.65}{1.38}{{#8}}{#5}[12.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 10: Duas Figuras / Gráficos lado a lado com rótulos
+% #1=Title, #2=Label1, #3=Img1, #4=Label2, #5=Img2
+\NewDocumentCommand{\SlideDuasFiguras}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.80}{12.4}{1.00}{PrimaryDark}{#1}[17pt]
+      \HexCard{4.25}{2.05}{5.4}{0.82}{SecondaryTeal}{#2}[13pt]
+      \HexCard{11.75}{2.05}{5.4}{0.82}{SecondaryTeal}{#4}[13pt]
+      \FitImage{4.25}{5.65}{6.9}{5.70}{#3}
+      \FitImage{11.75}{5.65}{6.9}{5.70}{#5}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 11: Formulação Matemática / Equação em Destaque + 2 ou 3 notas na base
+% Usage:
+%   \begin{SlideEquacao}{Título}{Nota 1}{Nota 2}[Nota 3 opcional]
+%     \[ y(t) = A \cos(2\pi f_c t + \phi(t)) \]
+%   \end{SlideEquacao}
+\NewDocumentEnvironment{SlideEquacao}{m m m O{} +b}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.82}{13.4}{1.02}{PrimaryDark}{#1}[15.5pt]
+      \fill[MutedGray] (1.2,-1.75) rectangle (14.8,-6.55);
+      \draw[SecondaryTeal, line width=1.4pt] (1.2,-1.75) rectangle (14.8,-6.55);
+      \node[anchor=center, text=PrimaryDark, align=center, text width=12.6cm,
+            font=\FiraRegular\fontsize{14pt}{19pt}\selectfont] at (8.0,-4.15) {#5};
+      \ifthenelse{\equal{#4}{}}{%
+        \HexCard{4.45}{7.85}{6.4}{1.35}{SecondaryTeal}{#2}[12pt]
+        \HexCard{11.55}{7.85}{6.4}{1.35}{SecondaryTeal}{#3}[12pt]
+      }{%
+        \HexCard{3.05}{7.85}{4.75}{1.35}{SecondaryTeal}{#2}[11pt]
+        \HexCard{8.00}{7.85}{4.75}{1.35}{SecondaryTeal}{#3}[11pt]
+        \HexCard{12.95}{7.85}{4.75}{1.35}{SecondaryTeal}{#4}[11pt]
+      }%
+    \end{SlideCanvas}
+  \end{frame}%
+}{}
+
+% ------------------------------------------------------------------------------
+% GRUPO C: MÍDIA + BLOCOS DE SÍNTESE (12 - 18)
+% ------------------------------------------------------------------------------
+
+% 12: Foto Hexagonal à direita + Banner + 2 Blocos à esquerda
+% #1=Title, #2=Block1, #3=Block2, #4=Image, [#5]=height_cm, [#6]=xshift_cm
+\NewDocumentCommand{\SlideFotoHexDoisBlocos}{m m m m O{7.8} O{0}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexPhoto{12.895}{4.45}{8.91}{#4}[#5][#6]
+      \HexBanner{4.825}{1.625}{8.95}{2.49}{PrimaryDark}{#1}[21pt]
+      \HexCard{4.75}{4.455}{6.50}{1.93}{SecondaryTeal}{#2}[16pt]
+      \HexCard{4.75}{7.005}{6.50}{1.93}{SecondaryTeal}{#3}[16pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 13: Foto Hexagonal à direita + Banner + 3 Blocos à esquerda
+% #1=Title, #2=B1, #3=B2, #4=B3, #5=Image, [#6]=height_cm, [#7]=xshift_cm
+\NewDocumentCommand{\SlideFotoHexTresBlocos}{m m m m m O{7.8} O{0}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexPhoto{12.95}{4.45}{8.70}{#5}[#6][#7]
+      \HexBanner{4.75}{1.28}{8.60}{1.85}{PrimaryDark}{#1}[19pt]
+      \HexCard{4.75}{3.45}{6.30}{1.52}{SecondaryTeal}{#2}[14.5pt]
+      \HexCard{4.75}{5.40}{6.30}{1.52}{SecondaryTeal}{#3}[14.5pt]
+      \HexCard{4.75}{7.35}{6.30}{1.52}{SecondaryTeal}{#4}[14.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 14: 2 Fotos Hexagonais escalonadas à direita + Banner + 3 Blocos à esquerda
+% #1=Title, #2=B1, #3=B2, #4=B3, #5=ImgTop, #6=ImgBot, [#7]=h_top, [#8]=h_bot
+\NewDocumentCommand{\SlideDuasFotosHexTresBlocos}{m m m m m m O{5.2} O{5.2}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexPhoto{13.45}{2.75}{5.75}{#5}[#7]
+      \HexPhoto{12.25}{6.25}{5.75}{#6}[#8]
+      \HexBanner{4.70}{1.25}{8.40}{1.80}{PrimaryDark}{#1}[19pt]
+      \HexCard{4.70}{3.42}{5.80}{1.50}{SecondaryTeal}{#2}[14pt]
+      \HexCard{4.70}{5.38}{5.80}{1.50}{SecondaryTeal}{#3}[14pt]
+      \HexCard{4.70}{7.34}{5.80}{1.50}{SecondaryTeal}{#4}[14pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 15: Galeria de 3 Fotos Hexagonais lado a lado
+% #1=Title, #2=Img1, #3=Img2, #4=Img3, [#5]=img_height_cm
+\NewDocumentCommand{\SlideGaleriaTresHex}{m m m m O{4.65}}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.35}{12.4}{1.65}{PrimaryDark}{#1}[21pt]
+      \HexPhoto{2.75}{5.60}{5.10}{#2}[#5]
+      \HexPhoto{8.00}{5.60}{5.10}{#3}[#5]
+      \HexPhoto{13.25}{5.60}{5.10}{#4}[#5]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 16a: 2 Fotos Retangulares empilhadas à direita + Banner + 2 Blocos à esquerda
+% #1=Title, #2=B1, #3=B2, #4=ImgTop, #5=ImgBot
+\NewDocumentCommand{\SlideDuasFotosBlocos}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{4.75}{1.60}{8.80}{2.35}{PrimaryDark}{#1}[20pt]
+      \HexCard{4.75}{4.45}{6.40}{1.90}{SecondaryTeal}{#2}[15pt]
+      \HexCard{4.75}{7.00}{6.40}{1.90}{SecondaryTeal}{#3}[15pt]
+      \FitImage{12.65}{2.32}{6.35}{4.25}{#4}
+      \FitImage{12.65}{6.68}{6.35}{4.25}{#5}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 16b: 2 Fotos Retangulares empilhadas à direita + Banner + 3 Blocos à esquerda
+\NewDocumentCommand{\SlideDuasFotosTresBlocos}{m m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{4.75}{1.28}{8.60}{1.82}{PrimaryDark}{#1}[19pt]
+      \HexCard{4.75}{3.45}{6.20}{1.50}{SecondaryTeal}{#2}[14pt]
+      \HexCard{4.75}{5.40}{6.20}{1.50}{SecondaryTeal}{#3}[14pt]
+      \HexCard{4.75}{7.35}{6.20}{1.50}{SecondaryTeal}{#4}[14pt]
+      \FitImage{12.65}{2.32}{6.35}{4.25}{#5}
+      \FitImage{12.65}{6.68}{6.35}{4.25}{#6}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 17: Destaque com Sub-banner Lima + 2 Fotos (horizontal + vertical)
+% #1=Title, #2=Lime subtitle, #3=Left wide photo, #4=Right tall photo
+\NewDocumentCommand{\SlideDestaqueDuasFotos}{m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{4.85}{1.15}{8.90}{1.50}{PrimaryDark}{#1}[20pt]
+      \HexBannerDarkText{4.85}{2.52}{8.90}{0.88}{AccentLime}{#2}[13.5pt]
+      \FitImage{4.85}{5.90}{8.90}{5.15}{#3}
+      \FitImage{12.65}{4.50}{5.80}{8.15}{#4}
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 18a: Inspeção / Evidência (Foto vertical à esquerda + 1 norma + octógono lima + rodapé)
+% #1=Title, #2=Left tall photo, #3=Category hex, #4=Lime description, #5=Footer tag
+\NewDocumentCommand{\SlideInspecaoUmItem}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \FitImage{3.95}{4.50}{6.40}{7.90}{#2}
+      \HexBanner{11.55}{0.95}{8.10}{1.28}{PrimaryDark}{#1}[17pt]
+      \HexCard{11.55}{2.75}{5.50}{1.48}{SecondaryTeal}{#3}[14pt]
+      \OctagonCard{11.55}{5.45}{5.50}{3.15}{AccentLime}{TextDark}{#4}[13pt]
+      \HexBanner{11.55}{8.15}{7.20}{0.98}{PrimaryDark}{#5}[15pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 18b: Inspeção / Evidência (Foto vertical à esquerda + 2 normas + 2 octógonos lima + rodapé)
+% #1=Title, #2=Left tall photo, #3=Tag1, #4=Desc1, #5=Tag2, #6=Desc2, #7=Footer tag
+\NewDocumentCommand{\SlideInspecaoDoisItens}{m m m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \FitImage{3.85}{4.50}{6.15}{7.90}{#2}
+      \HexBanner{11.55}{0.92}{8.10}{1.24}{PrimaryDark}{#1}[17pt]
+      \HexCard{9.65}{2.68}{3.45}{1.42}{SecondaryTeal}{#3}[12.5pt]
+      \HexCard{13.45}{2.68}{3.45}{1.42}{SecondaryTeal}{#5}[12.5pt]
+      \OctagonCard{9.65}{5.48}{3.45}{3.25}{AccentLime}{TextDark}{#4}[11.5pt]
+      \OctagonCard{13.45}{5.48}{3.45}{3.25}{AccentLime}{TextDark}{#6}[11.5pt]
+      \HexBanner{11.55}{8.18}{7.20}{0.96}{PrimaryDark}{#7}[14.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% ------------------------------------------------------------------------------
+% GRUPO D: SÍNTESE CONCEITUAL, PILARES E LISTAS ESTRUTURADAS (19 - 23)
+% ------------------------------------------------------------------------------
+
+% 19: Pirâmide de 3 Blocos (ex.: CONCLUSÕES)
+% #1=Title, #2=Top block, #3=Bottom left, #4=Bottom right
+\NewDocumentCommand{\SlidePiramideTres}{m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.10}{12.8}{1.35}{PrimaryDark}{#1}[20pt]
+      \HexCard{8.0}{3.65}{5.6}{2.85}{SecondaryTeal}{#2}[17pt]
+      \HexCard{3.75}{6.95}{5.6}{2.85}{SecondaryTeal}{#3}[17pt]
+      \HexCard{12.25}{6.95}{5.6}{2.85}{SecondaryTeal}{#4}[17pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 20: Grade 2x2 de 4 Blocos (ex.: POSSÍVEIS NOVAS APLICAÇÕES)
+% #1=Title, #2=TopLeft, #3=TopRight, #4=BotLeft, #5=BotRight
+\NewDocumentCommand{\SlideGradeQuatro}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.88}{12.8}{1.02}{PrimaryDark}{#1}[17.5pt]
+      \HexCard{4.75}{3.60}{5.55}{2.15}{SecondaryTeal}{#2}[15pt]
+      \HexCard{11.25}{3.60}{5.55}{2.15}{SecondaryTeal}{#3}[15pt]
+      \HexCard{4.75}{6.75}{5.55}{2.15}{SecondaryTeal}{#4}[15pt]
+      \HexCard{11.25}{6.75}{5.55}{2.15}{SecondaryTeal}{#5}[15pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 21a: Árvore de 2 Ramos direta (Banner + 2 chevrons ↓ + 2 blocos)
+% #1=Title, #2=Left block, #3=Right block
+\NewDocumentCommand{\SlideArvoreDoisRamos}{m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.15}{12.8}{1.38}{PrimaryDark}{#1}[20pt]
+      \HexChevron{4.15}{3.38}{1.40}{2.35}[down][AccentLime]
+      \HexChevron{11.85}{3.38}{1.40}{2.35}[down][AccentLime]
+      \HexCard{4.15}{6.50}{5.95}{3.15}{SecondaryTeal}{#2}[17pt]
+      \HexCard{11.85}{6.50}{5.95}{3.15}{SecondaryTeal}{#3}[17pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 21b: Árvore com Sub-banner intermediário (Banner + Sub-bloco + 2 chevrons ↓ + 2 blocos)
+% #1=Title, #2=Mid wide block, #3=Left block, #4=Right block
+\NewDocumentCommand{\SlideArvoreSubbanner}{m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.10}{12.8}{1.32}{PrimaryDark}{#1}[20pt]
+      \HexCard{8.0}{3.52}{13.6}{1.82}{SecondaryTeal}{#2}[17pt]
+      \HexChevron{3.95}{5.38}{1.35}{1.38}[down][AccentLime]
+      \HexChevron{12.05}{5.38}{1.35}{1.38}[down][AccentLime]
+      \HexCard{3.95}{7.18}{5.65}{1.85}{SecondaryTeal}{#3}[17pt]
+      \HexCard{12.05}{7.18}{5.65}{1.85}{SecondaryTeal}{#4}[17pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 22: Definição + Subtítulo + 3 Camadas empilhadas (ex.: Fundamentos IoT)
+% #1=Title, #2=Definition, #3=Subbanner, #4=Layer1, #5=Layer2, #6=Layer3
+\NewDocumentCommand{\SlideDefinicaoCamadas}{m m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.75}{13.2}{0.88}{PrimaryDark}{#1}[15.5pt]
+      \HexCard{8.0}{2.05}{11.0}{1.26}{SecondaryTeal}{#2}[11.5pt]
+      \HexBanner{8.0}{3.48}{9.60}{0.96}{PrimaryDark}{#3}[14.5pt]
+      \HexCard{8.0}{4.88}{10.2}{1.20}{SecondaryTeal}{#4}[10.8pt]
+      \HexCard{8.0}{6.40}{10.2}{1.20}{SecondaryTeal}{#5}[10.8pt]
+      \HexCard{8.0}{7.92}{10.2}{1.20}{SecondaryTeal}{#6}[10.8pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 23: 3 Pilares Horizontais (3 colunas: cabeçalho escuro + corpo teal/lima)
+% #1=Title, #2=H1, #3=B1, #4=H2, #5=B2, #6=H3, #7=B3
+\NewDocumentCommand{\SlideTresPilares}{m m m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.90}{12.8}{1.08}{PrimaryDark}{#1}[17.5pt]
+      % Pilar 1
+      \HexBanner{3.05}{2.75}{4.55}{1.28}{PrimaryDark}{#2}[14pt]
+      \HexChevron{3.05}{4.12}{1.10}{0.95}[down][AccentLime]
+      \OctagonCard{3.05}{6.55}{4.45}{3.15}{SecondaryTeal}{TextLight}{#3}[12.5pt]
+      % Pilar 2
+      \HexBanner{8.00}{2.75}{4.55}{1.28}{PrimaryDark}{#4}[14pt]
+      \HexChevron{8.00}{4.12}{1.10}{0.95}[down][AccentLime]
+      \OctagonCard{8.00}{6.55}{4.45}{3.15}{SecondaryTeal}{TextLight}{#5}[12.5pt]
+      % Pilar 3
+      \HexBanner{12.95}{2.75}{4.55}{1.28}{PrimaryDark}{#6}[14pt]
+      \HexChevron{12.95}{4.12}{1.10}{0.95}[down][AccentLime]
+      \OctagonCard{12.95}{6.55}{4.45}{3.15}{SecondaryTeal}{TextLight}{#7}[12.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% ------------------------------------------------------------------------------
+% GRUPO E: COMPARATIVOS E MATRIZES (24 - 26)
+% ------------------------------------------------------------------------------
+
+% 24: Comparativo 2 Colunas (suporta 2, 3 ou 4 linhas via \CompRow)
+% Usage:
+%   \begin{SlideComparativoDuasColunas}{Title}{ColA}{ColB}[num_rows=3]
+%     \CompRow{1}{Left 1}{Right 1}
+%     \CompRow{2}{Left 2}{Right 2}
+%     \CompRow{3}{Left 3}{Right 3}
+%   \end{SlideComparativoDuasColunas}
+\NewDocumentCommand{\CompRow}{m m m}{%
+  \pgfmathsetmacro{\ry}{\CompStartY + (#1 - 1)*\CompStepY}%
+  \HexCard{4.55}{\ry}{6.60}{\CompRowH}{SecondaryTeal}{#2}[\CompFontPt]%
+  \HexCard{11.45}{\ry}{6.60}{\CompRowH}{SecondaryTeal}{#3}[\CompFontPt]%
+}
+\NewDocumentEnvironment{SlideComparativoDuasColunas}{m m m O{3} +b}{%
+  \ifthenelse{\equal{#4}{2}}{%
+    \def\CompStartY{4.55}\def\CompStepY{2.35}\def\CompRowH{1.85}\def\CompFontPt{13pt}%
+  }{%
+    \ifthenelse{\equal{#4}{4}}{%
+      \def\CompStartY{3.55}\def\CompStepY{1.42}\def\CompRowH{1.15}\def\CompFontPt{10.5pt}%
+    }{%
+      \def\CompStartY{3.95}\def\CompStepY{1.75}\def\CompRowH{1.42}\def\CompFontPt{11pt}%
+    }%
+  }%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.75}{12.8}{0.90}{PrimaryDark}{#1}[16.5pt]
+      \HexBanner{4.55}{2.12}{6.60}{1.38}{PrimaryDark}{#2}[13pt]
+      \HexBanner{11.45}{2.12}{6.60}{1.38}{PrimaryDark}{#3}[13pt]
+      #5
+    \end{SlideCanvas}
+  \end{frame}%
+}{}
+
+% 25: Comparativo Matriz com Coluna Central de Critérios (ex.: Bluetooth x BLE)
+% Usage:
+%   \begin{SlideComparativoCriterios}{Title}{ColA}{ColB}[num_rows=3]
+%     \CritRow{1}{ValA}{Criterion}{ValB}
+%   \end{SlideComparativoCriterios}
+\NewDocumentCommand{\CritRow}{m m m m}{%
+  \pgfmathsetmacro{\ry}{\CritStartY + (#1 - 1)*\CritStepY}%
+  \HexCard{3.25}{\ry}{4.05}{\CritRowH}{SecondaryTeal}{#2}[\CritFontPt]%
+  \HexBanner{8.00}{\ry}{4.10}{\CritCenterH}{PrimaryDark}{#3}[\CritFontPt]%
+  \HexCard{12.75}{\ry}{4.05}{\CritRowH}{SecondaryTeal}{#4}[\CritFontPt]%
+}
+\NewDocumentEnvironment{SlideComparativoCriterios}{m m m O{3} +b}{%
+  \ifthenelse{\equal{#4}{4}}{%
+    \def\CritStartY{3.48}\def\CritStepY{1.45}\def\CritRowH{1.18}\def\CritCenterH{0.92}\def\CritFontPt{10.5pt}%
+  }{%
+    \def\CritStartY{3.82}\def\CritStepY{1.88}\def\CritRowH{1.44}\def\CritCenterH{1.05}\def\CritFontPt{11.5pt}%
+  }%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.75}{12.8}{0.90}{PrimaryDark}{#1}[16.5pt]
+      \HexBanner{3.25}{1.98}{4.20}{1.05}{PrimaryDark}{#2}[14pt]
+      \HexBanner{12.75}{1.98}{4.20}{1.05}{PrimaryDark}{#3}[14pt]
+      #5
+    \end{SlideCanvas}
+  \end{frame}%
+}{}
+
+% 26: Timeline / Matriz 6 Colunas com Chevrons (ex.: 1G -> 6G)
+% Usage:
+%   \begin{SlideTimelineSeisColunas}{Title}{Subtitle}
+%     \TimelineCol{1}{1G}{1980}{Conceito "Celular"}{Analógico}
+%     ...
+%     \TimelineCol{6}{6G}{2030+}{IA Integrada}{ISAC}
+%   \end{SlideTimelineSeisColunas}
+\NewDocumentCommand{\TimelineCol}{m m m m m}{%
+  \pgfmathsetmacro{\cx}{1.65 + (#1 - 1)*2.54}%
+  \HexCard{\cx}{3.15}{2.05}{1.28}{SecondaryTeal}{#2}[13pt]
+  \ifthenelse{#1 < 6}{%
+    \pgfmathsetmacro{\chx}{\cx + 1.27}%
+    \HexChevron{\chx}{3.15}{0.68}{1.10}[right][AccentLime]
+  }{}%
+  \HexCard{\cx}{4.75}{2.38}{1.28}{SecondaryTeal}{#3}[10.5pt]
+  \HexCard{\cx}{6.35}{2.38}{1.28}{SecondaryTeal}{#4}[7.8pt]
+  \HexCard{\cx}{7.95}{2.38}{1.28}{SecondaryTeal}{#5}[9.5pt]
+}
+\NewDocumentEnvironment{SlideTimelineSeisColunas}{m m +b}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.72}{12.8}{0.84}{PrimaryDark}{#1}[15.5pt]
+      \HexBanner{8.0}{1.68}{10.2}{0.74}{PrimaryDark}{#2}[13pt]
+      #3
+    \end{SlideCanvas}
+  \end{frame}%
+}{}
+
+% ------------------------------------------------------------------------------
+% GRUPO F: FLUXOGRAMAS E ARQUITETURAS (27 - 30)
+% ------------------------------------------------------------------------------
+
+% 27a: Fluxo Linear de 3 Etapas
+% #1=Title, #2=S1, #3=S2, #4=S3
+\NewDocumentCommand{\SlideFluxoTresEtapas}{m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.05}{10.8}{1.15}{PrimaryDark}{#1}[16.5pt]
+      \HexCard{2.85}{4.85}{3.75}{1.68}{SecondaryTeal}{#2}[12pt]
+      \HexChevron{5.42}{4.85}{1.15}{1.30}[right][AccentLime]
+      \HexCard{8.00}{4.85}{3.75}{1.68}{SecondaryTeal}{#3}[12pt]
+      \HexChevron{10.58}{4.85}{1.15}{1.30}[right][AccentLime]
+      \HexCard{13.15}{4.85}{3.75}{1.68}{SecondaryTeal}{#4}[12pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 27b: Fluxo Linear de 3 Etapas com Grupo Tracejado nas Etapas 2-3 + Rótulo
+% #1=Title, #2=S1, #3=S2, #4=S3, #5=Group label
+\NewDocumentCommand{\SlideFluxoTresAgrupado}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.90}{8.6}{1.15}{PrimaryDark}{#1}[16.5pt]
+      \DashedGroup{6.35}{3.20}{8.38}{2.16}
+      \HexCard{2.85}{4.28}{3.35}{1.42}{SecondaryTeal}{#2}[11.8pt]
+      \HexChevron{5.26}{4.28}{1.22}{1.25}[right][AccentLime]
+      \HexCard{8.15}{4.28}{3.25}{1.44}{SecondaryTeal}{#3}[11.8pt]
+      \HexChevron{10.48}{4.28}{1.22}{1.25}[right][AccentLime]
+      \HexCard{12.84}{4.28}{3.25}{1.44}{SecondaryTeal}{#4}[11.8pt]
+      \HexCard{10.54}{6.35}{3.35}{1.32}{SecondaryTeal}{#5}[12.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 28: Fluxo Linear de 4 Etapas
+% #1=Title, #2=S1, #3=S2, #4=S3, #5=S4
+\NewDocumentCommand{\SlideFluxoQuatroEtapas}{m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{1.05}{11.4}{1.15}{PrimaryDark}{#1}[16.5pt]
+      \HexCard{2.05}{4.85}{3.05}{1.52}{SecondaryTeal}{#2}[9.4pt]
+      \HexChevron{4.03}{4.85}{0.76}{1.10}[right][AccentLime]
+      \HexCard{6.02}{4.85}{3.05}{1.52}{SecondaryTeal}{#3}[9.4pt]
+      \HexChevron{8.00}{4.85}{0.76}{1.10}[right][AccentLime]
+      \HexCard{9.98}{4.85}{3.05}{1.52}{SecondaryTeal}{#4}[9.4pt]
+      \HexChevron{11.97}{4.85}{0.76}{1.10}[right][AccentLime]
+      \HexCard{13.95}{4.85}{3.05}{1.52}{SecondaryTeal}{#5}[9.4pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 29: Fluxo em Serpentina 3x3 (9 etapas em S, ex.: Diagrama de Blocos)
+% Usage:
+%   \begin{SlideFluxoSerpentina}{DIAGRAMA}
+%     \SerpRowOne{Etapa 1}{Etapa 2}{Etapa 3}
+%     \SerpRowTwo{Etapa 6}{Etapa 5}{Etapa 4}  % ordem visual esq -> dir (fluxo vai dir -> esq)
+%     \SerpRowThree{Etapa 7}{Etapa 8}{Etapa 9}
+%   \end{SlideFluxoSerpentina}
+\NewDocumentCommand{\SerpRowOne}{m m m}{%
+  \HexCard{3.15}{2.82}{3.55}{1.38}{SecondaryTeal}{#1}[10.2pt]
+  \HexChevron{5.58}{2.82}{0.95}{1.12}[right][AccentLime]
+  \HexCard{8.00}{2.82}{3.55}{1.38}{SecondaryTeal}{#2}[10.2pt]
+  \HexChevron{10.42}{2.82}{0.95}{1.12}[right][AccentLime]
+  \HexCard{12.85}{2.82}{3.55}{1.38}{SecondaryTeal}{#3}[10.2pt]
+  \HexChevron{15.20}{3.95}{0.88}{1.10}[down][AccentLime]
+}
+\NewDocumentCommand{\SerpRowTwo}{m m m}{%
+  \HexCard{3.15}{5.08}{3.55}{1.38}{SecondaryTeal}{#1}[10.2pt]
+  \HexChevron{5.58}{5.08}{0.95}{1.12}[left][AccentLime]
+  \HexCard{8.00}{5.08}{3.55}{1.38}{SecondaryTeal}{#2}[10.2pt]
+  \HexChevron{10.42}{5.08}{0.95}{1.12}[left][AccentLime]
+  \HexCard{12.85}{5.08}{3.55}{1.38}{SecondaryTeal}{#3}[10.2pt]
+  \HexChevron{0.80}{6.22}{0.88}{1.10}[down][AccentLime]
+}
+\NewDocumentCommand{\SerpRowThree}{m m m}{%
+  \HexCard{3.15}{7.34}{3.55}{1.38}{SecondaryTeal}{#1}[10.2pt]
+  \HexChevron{5.58}{7.34}{0.95}{1.12}[right][AccentLime]
+  \HexCard{8.00}{7.34}{3.55}{1.38}{SecondaryTeal}{#2}[10.2pt]
+  \HexChevron{10.42}{7.34}{0.95}{1.12}[right][AccentLime]
+  \HexCard{12.85}{7.34}{3.55}{1.38}{SecondaryTeal}{#3}[10.2pt]
+}
+\NewDocumentEnvironment{SlideFluxoSerpentina}{m +b}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.92}{6.8}{1.08}{PrimaryDark}{#1}[17pt]
+      #2
+    \end{SlideCanvas}
+  \end{frame}%
+}{}
+
+% 30: Arquitetura de 3 Nós com Imagens e Setas Bidirecionais
+% #1=Title, #2=Node1, #3=Img1, #4=Node2, #5=Img2, #6=Node3, #7=Img3, #8=Link12, #9=Link23
+\NewDocumentCommand{\SlideArquiteturaTresNos}{m m m m m m m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.95}{7.4}{1.12}{PrimaryDark}{#1}[17.5pt]
+      % Top labels
+      \HexCard{2.25}{2.38}{3.20}{0.82}{SecondaryTeal}{#2}[13pt]
+      \HexCard{8.00}{2.38}{3.20}{0.82}{SecondaryTeal}{#4}[13pt]
+      \HexCard{13.75}{2.38}{3.20}{0.82}{SecondaryTeal}{#6}[13pt]
+      % Middle images
+      \FitImage{2.25}{4.85}{3.10}{3.10}{#3}
+      \FitImage{8.00}{4.85}{3.10}{3.10}{#5}
+      \FitImage{13.75}{4.85}{3.10}{3.10}{#7}
+      % Bidirectional arrows
+      \DoubleArrow{5.12}{4.85}{2.15}{1.80}[AccentLime]
+      \DoubleArrow{10.88}{4.85}{2.15}{1.80}[AccentLime]
+      % Bottom protocol/interface labels
+      \HexCard{5.12}{7.15}{3.20}{1.28}{SecondaryTeal}{#8}[13.5pt]
+      \HexCard{10.88}{7.15}{3.20}{1.28}{SecondaryTeal}{#9}[13.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% ------------------------------------------------------------------------------
+% GRUPO G: DESTAQUE CENTRAL, QR CODE E REFERÊNCIAS (31 - 33)
+% ------------------------------------------------------------------------------
+
+% 31: Destaque Central / URL / KPI + Observação
+% #1=Title, #2=Big Center Text, #3=Bottom OBS Hex
+\NewDocumentCommand{\SlideDestaqueObs}{m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=10.5cm,
+            font=\FiraBold\fontsize{25pt}{29pt}\selectfont]
+        at (8.0,-1.55) {#1};
+      \node[anchor=center, text=SecondaryTeal, align=center, text width=11.6cm,
+            font=\FiraBold\fontsize{30pt}{36pt}\selectfont]
+        at (8.0,-4.20) {#2};
+      \HexCard{8.0}{7.50}{7.90}{1.95}{SecondaryTeal}{#3}[10.5pt]
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 32: QR Code / Repositório
+% #1=Title, #2=QR image path, #3=URL / Caption
+\NewDocumentCommand{\SlideQrCode}{m m m}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \CornerHexagons
+      \node[anchor=center, text=PrimaryDark, align=center, text width=10.5cm,
+            font=\FiraBold\fontsize{26pt}{30pt}\selectfont]
+        at (8.0,-1.20) {#1};
+      \FitImage{8.0}{4.25}{4.20}{4.20}{#2}
+      \node[anchor=center, text=PrimaryDark, align=center, text width=10.2cm,
+            font=\FiraMedium\fontsize{10pt}{13pt}\selectfont]
+        at (8.0,-7.05) {#3};
+    \end{SlideCanvas}
+  \end{frame}
+}
+
+% 33: Referências Bibliográficas
+% Usage:
+%   \begin{SlideReferencias}[REFERÊNCIAS]
+%     \item AUTOR. Título...
+%   \end{SlideReferencias}
+\NewDocumentEnvironment{SlideReferencias}{O{REFERÊNCIAS} +b}{%
+  \begin{frame}[plain]
+    \begin{SlideCanvas}
+      \HexBanner{8.0}{0.82}{12.8}{0.95}{PrimaryDark}{#1}[16.5pt]
+      \node[anchor=north west, text=black, align=left, text width=14.0cm,
+            font=\OpenSans\fontsize{11.5pt}{16pt}\selectfont]
+        at (0.95,-1.65) {%
+          \begin{itemize}\setlength{\itemsep}{0.6em}
+            #2
+          \end{itemize}%
+        };
+    \end{SlideCanvas}
+  \end{frame}%
+}{}

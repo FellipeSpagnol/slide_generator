@@ -1,0 +1,18 @@
+# Temporários de compilação LaTeX
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Diretórios de build e revisão visual por projeto
+projects/*/build/
+
+# Sistema / Editor
+.DS_Store
+Thumbs.db
